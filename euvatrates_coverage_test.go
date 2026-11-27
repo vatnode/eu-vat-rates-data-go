@@ -70,6 +70,33 @@ func TestValidateFormatAcceptsValidIDs(t *testing.T) {
 	}
 }
 
+func TestValidateFormatPatternsWithoutPrefix(t *testing.T) {
+	for _, id := range []string{
+		"NO123456789MVA",
+		"no123456789mva",
+		"TR1234567890",
+		"UA123456789",
+		"RS123456789",
+		"ME12345678",
+		"IS12345",
+		"ALJ12345678K",
+	} {
+		if !ValidateFormat(id) {
+			t.Errorf("ValidateFormat(%q) = false, want true", id)
+		}
+	}
+	for _, id := range []string{
+		"NO123456789",
+		"123456789MVA",
+		"TR123456789",
+		"UA12345678",
+	} {
+		if ValidateFormat(id) {
+			t.Errorf("ValidateFormat(%q) = true, want false", id)
+		}
+	}
+}
+
 func TestValidateFormatRejectsBadInput(t *testing.T) {
 	cases := []string{
 		"",             // empty

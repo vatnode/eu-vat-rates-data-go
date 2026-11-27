@@ -70,6 +70,8 @@ type Dataset struct {
 
 var data Dataset
 
+var prefixedPattern = regexp.MustCompile(`^\^[A-Z]{2}`)
+
 func init() {
 	if err := json.Unmarshal(rawData, &data); err != nil {
 		panic("eu-vat-rates-go: failed to parse embedded data: " + err.Error())
@@ -124,7 +126,7 @@ func DataVersion() string {
 
 // ValidateFormat returns true if vatID matches the expected format for its country.
 // Input must include the country code prefix (e.g. "ATU12345678").
-// Returns false when the country has no standardised format or the ID does not match.
+// Returns false for unknown country codes or when the ID does not match.
 // Note: Greece uses the "EL" prefix, not "GR".
 func ValidateFormat(vatID string) bool {
 	if len(vatID) < 2 {
@@ -140,7 +142,13 @@ func ValidateFormat(vatID string) bool {
 	if !ok {
 		return false
 	}
-	matched, err := regexp.MatchString(rate.Pattern, strings.ToUpper(vatID))
+	// Most patterns carry the country prefix; the rest (NO, TR, UA, ...) describe
+	// the number without it and are tested against the part after the code.
+	subject := vatID
+	if !prefixedPattern.MatchString(rate.Pattern) {
+		subject = vatID[2:]
+	}
+	matched, err := regexp.MatchString(rate.Pattern, strings.ToUpper(subject))
 	return err == nil && matched
 }
 
